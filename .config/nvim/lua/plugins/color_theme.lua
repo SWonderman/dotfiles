@@ -1,4 +1,4 @@
-local default_theme = 'nightfox'
+local default_theme = 'tokyonight'
 
 return {
   {
@@ -81,6 +81,17 @@ return {
       }
       if default_theme == 'github' then
         vim.cmd.colorscheme 'github_dark'
+      end
+    end,
+  },
+  {
+    'folke/tokyonight.nvim',
+    lazy = false,
+    priority = 1000,
+    opts = {},
+    config = function()
+      if default_theme == 'tokyonight' then
+        vim.cmd.colorscheme 'tokyonight-moon'
       end
     end,
   },

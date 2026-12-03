@@ -128,6 +128,8 @@ return {
       local servers = {
         gopls = {},
 
+        clangd = {},
+
         rust_analyzer = {},
 
         vtsls = {

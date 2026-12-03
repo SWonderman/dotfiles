@@ -160,28 +160,25 @@ return {
         emmet_language_server = {},
 
         -- Python: ruff handles linting + import sorting + formatting,
-        -- basedpyright handles type checking.
+        -- ty handles type checking + language features (hover, goto, completion).
+        -- Type-checking rules belong in the project (pyproject.toml [tool.ty] or ty.toml),
+        -- so only editor behaviour is configured here.
         ruff = {
-          -- Let basedpyright own hover so the two don't fight over docs.
+          -- Let ty own hover so the two don't fight over docs.
           on_attach = function(client)
             client.server_capabilities.hoverProvider = false
           end,
         },
-        basedpyright = {
+        ty = {
           settings = {
-            basedpyright = {
-              analysis = {
-                typeCheckingMode = 'standard',
-                diagnosticMode = 'openFilesOnly',
-                diagnosticSeverityOverrides = {
-                  reportMissingTypeStubs = 'none',
-                  reportUnknownMemberType = 'none',
-                  reportUnknownVariableType = 'none',
-                  reportUnknownArgumentType = 'none',
-                  reportUnknownParameterType = 'none',
-                  reportUnknownLambdaType = 'none',
-                  reportAny = 'none',
-                },
+            ty = {
+              diagnosticMode = 'openFilesOnly',
+              inlayHints = {
+                variableTypes = true,
+                callArgumentNames = true,
+              },
+              completions = {
+                autoImport = true,
               },
             },
           },
@@ -206,16 +203,17 @@ return {
       })
       require('mason-tool-installer').setup { ensure_installed = ensure_installed }
 
+      -- Neovim 0.11+ native config: merged on top of nvim-lspconfig's defaults.
+      for server_name, server in pairs(servers) do
+        server.capabilities = vim.tbl_deep_extend('force', {}, capabilities, server.capabilities or {})
+        vim.lsp.config(server_name, server)
+      end
+
+      -- mason-lspconfig v2 ignores `handlers`; enable only the servers listed above so
+      -- stray Mason installs (e.g. an old basedpyright) never auto-attach.
       require('mason-lspconfig').setup {
-        ensure_installed = vim.tbl_keys(servers),
-        automatic_installation = false,
-        handlers = {
-          function(server_name)
-            local server = servers[server_name] or {}
-            server.capabilities = vim.tbl_deep_extend('force', {}, capabilities, server.capabilities or {})
-            require('lspconfig')[server_name].setup(server)
-          end,
-        },
+        ensure_installed = {},
+        automatic_enable = vim.tbl_keys(servers),
       }
     end,
   },

@@ -184,6 +184,26 @@ return {
           },
         },
 
+        -- Odin. Per-project overrides (collections, checker args) go in ols.json;
+        -- formatting style goes in odinfmt.json (formatting runs through ols).
+        ols = {
+          init_options = {
+            enable_semantic_tokens = true,
+            enable_document_symbols = true,
+            enable_hover = true,
+            enable_snippets = true,
+            enable_procedure_snippet = true,
+            enable_references = true,
+            enable_format = true,
+            enable_auto_import = true,
+            enable_fake_methods = true, -- `x.proc()` completion for procs taking x as first arg
+            enable_inlay_hints_params = true,
+            enable_inlay_hints_default_params = true,
+            enable_checker_only_saved = true, -- run `odin check` on save, not every keystroke
+            checker_args = '-strict-style -vet',
+          },
+        },
+
         lua_ls = {
           settings = {
             Lua = {

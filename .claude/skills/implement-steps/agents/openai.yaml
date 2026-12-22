@@ -1,0 +1,5 @@
+interface:
+  display_name: "Implement Steps"
+  short_description: "Build a ticket in small reviewed steps"
+policy:
+  allow_implicit_invocation: false

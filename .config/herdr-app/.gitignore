@@ -10,5 +10,8 @@
 # Uncomment as you add your own:
 !keys.json
 # !programs.json
-# !themes/
-# !themes/*.json
+!themes/
+!themes/nightfox-nord.json
+!themes/light-owl-nord.json
+!layouts/
+!layouts/tmux.json

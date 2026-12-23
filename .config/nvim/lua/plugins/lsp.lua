@@ -48,6 +48,16 @@ return {
             require('telescope.builtin').lsp_references { include_declaration = false }
           end, 'Find [U]sages')
 
+          -- Resync the language server(s) for this buffer.
+          map('<leader>lr', function()
+            local names = {}
+            for _, c in ipairs(vim.lsp.get_clients { bufnr = event.buf }) do
+              table.insert(names, c.name)
+            end
+            vim.cmd('LspRestart ' .. table.concat(names, ' '))
+            vim.notify('LSP restarted: ' .. table.concat(names, ', '), vim.log.levels.INFO)
+          end, '[L]SP [R]esync (re-scan for new files)')
+
           -- This function resolves a difference between neovim nightly (version 0.11) and stable (version 0.10)
           ---@param client vim.lsp.Client
           ---@param method vim.lsp.protocol.Method
@@ -124,6 +134,11 @@ return {
       }
 
       local capabilities = require('blink.cmp').get_lsp_capabilities()
+
+      local ok_fileops, fileops = pcall(require, 'lsp-file-operations')
+      if ok_fileops then
+        capabilities = vim.tbl_deep_extend('force', capabilities, fileops.default_capabilities())
+      end
 
       local servers = {
         gopls = {},

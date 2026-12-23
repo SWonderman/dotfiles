@@ -5,6 +5,10 @@ return {
     'nvim-lua/plenary.nvim',
     'MunifTanjim/nui.nvim',
     'nvim-tree/nvim-web-devicons',
+    {
+      'antosha417/nvim-lsp-file-operations',
+      config = true,
+    },
   },
   cmd = 'Neotree',
   keys = {
@@ -13,7 +17,6 @@ return {
   },
   opts = {
     sources = { 'filesystem', 'git_status', 'buffers' },
-    -- Tab bar at the top of the panel; switch with < and >
     source_selector = {
       winbar = true,
       sources = {

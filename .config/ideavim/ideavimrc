@@ -1,0 +1,420 @@
+" ============================================================================
+" .ideavimrc — a port of ~/.config/nvim for PyCharm & WebStorm
+"
+" Install:  ln -s ~/dotfiles/.config/nvim/"Claude outputs"/jetbrains/.ideavimrc ~/.ideavimrc
+"
+" Lookup order (first match wins, from IdeaVim's VimRcService):
+"   1. $IDEA_VIM_CUSTOM_VIMRC   (absolute path, wins outright)
+"   2. ~/.ideavimrc
+"   3. ~/_ideavimrc
+"   4. $XDG_CONFIG_HOME/ideavim/ideavimrc  (~/.config/ideavim/ideavimrc)
+" One file, every JetBrains product, every version. Note that ~/.ideavimrc
+" SHADOWS the XDG path — if you move to XDG, delete the home-dir one.
+" Reload:   :source ~/.ideavimrc      — or the "IdeaVim: Reload .ideavimrc" action
+"
+" Everything below mirrors lua/config/{options,keymaps}.lua and the plugin
+" keymaps, in the same order. Where JetBrains has no equivalent the line is
+" commented with a NOTE explaining what you lose. See NOTES.md for the parts
+" that live in IDE Settings rather than here.
+"
+" IMPORTANT: <Action>(...) mappings only work with `map`/`nmap`/`vmap`,
+" NEVER with `noremap`. That is why the action lines below use `map`.
+" ============================================================================
+
+let mapleader = " "
+let maplocalleader = " "
+
+" ============================================================================
+" Options  (lua/config/options.lua)
+" ============================================================================
+
+set number
+set relativenumber
+
+set noshowmode
+
+set clipboard=unnamedplus,ideaput
+
+set ignorecase
+set smartcase
+set hlsearch
+set incsearch
+
+set scrolloff=10
+
+set timeoutlen=300
+
+" mouse=a, signcolumn, cursorline, list/listchars, breakindent, nowrap,
+" splitright/splitbelow and inccommand=split are all IDE-side. See NOTES.md.
+"
+" NOTE: undofile has no equivalent. JetBrains drops the undo stack when a file
+"       closes; Local History (VCS > Local History) is the substitute, and it
+"       is arguably better — snapshots with timestamps, not a linear stack.
+
+" ============================================================================
+" IdeaVim-specific options
+" ============================================================================
+
+" Use the IDE's syntax-aware join for J (collapses if/else, merges strings).
+set ideajoin
+
+" Stay in normal mode during refactorings instead of being dumped into
+" an IDE selection. This is the single biggest "stop reaching for the mouse"
+" setting in this file.
+set idearefactormode=keep
+
+" Vim marks (ma / 'a) become IDE bookmarks and survive restarts.
+set ideamarks
+
+" Let IdeaVim handle input in dialogs and one-line editors (rename popup,
+" Find in Path field, commit message box).
+set ideavimsupport=dialog,singleline
+
+" `:w` writes the current file only, not all of them.
+set ideawrite=file
+
+set ideastatusicon=gray
+
+" Uncomment temporarily to learn action IDs: the IDE then shows the action id
+" of whatever you trigger, ready to paste into an <Action>() mapping below.
+" set trackactionids
+
+" ============================================================================
+" Key handler conflicts  (who gets the keystroke: vim or the IDE)
+"
+" Unspecified modes default to vim. Modes: n normal, i insert, x visual,
+" s select, v visual+select, c command-line, a all.
+" ============================================================================
+
+" Split navigation — vim everywhere except insert mode.
+sethandler <C-h> n-v:vim i:ide
+sethandler <C-j> n-v:vim i:ide
+sethandler <C-k> n-v:vim i:ide
+sethandler <C-l> n-v:vim i:ide
+
+" Jumplist. Without this the IDE's Back/Forward eats these and your jump
+" history stops matching what vim thinks it is.
+sethandler <C-o> n:vim
+" <C-i> and Tab are the same keycode — insert mode MUST stay with the IDE
+" or Tab stops doing smart indent and live-template expansion.
+sethandler <C-i> n:vim i:ide
+
+" Scrolling and window commands stay vim.
+sethandler <C-d> n-v:vim
+sethandler <C-u> n-v:vim
+sethandler <C-w> a:vim
+
+" Increment/decrement, blockwise visual, redo — vim in normal mode,
+" IDE in insert (so Cmd/Ctrl muscle memory still works while typing).
+sethandler <C-a> n-v:vim i:ide
+sethandler <C-v> n-v:vim i:ide
+sethandler <C-r> n:vim i:ide
+
+" Completion popup navigation belongs to the IDE.
+sethandler <C-n> a:ide
+sethandler <C-p> a:ide
+
+" ============================================================================
+" Emulated vim plugins
+" ============================================================================
+
+set surround
+set commentary
+set argtextobj
+set textobj-entire
+set textobj-indent
+set ReplaceWithRegister
+set exchange
+set highlightedyank
+set multiple-cursors
+set functextobj
+set classtextobj
+set mini-ai
+set vim-paragraph-motion
+packadd matchit
+
+" Requires the "IdeaVim-EasyMotion" + "AceJump" marketplace plugins.
+set easymotion
+
+" Requires the "IdeaVim-Quickscope" marketplace plugin.
+set quickscope
+
+" Requires the "Which-Key" marketplace plugin. It needs notimeout, otherwise
+" the popup vanishes after timeoutlen mid-sequence.
+set which-key
+set notimeout
+
+" ============================================================================
+" Basic keymaps  (lua/config/keymaps.lua)
+" ============================================================================
+
+nnoremap <Esc> :nohlsearch<CR>
+
+" <leader>pv — netrw -> reveal the current file in the Project tree
+map <leader>pv <Action>(SelectInProjectView)
+
+" <leader>q — diagnostic loclist -> Problems tool window
+map <leader>q <Action>(ActivateProblemsViewToolWindow)
+
+" Split navigation. IdeaVim implements <C-w>hjkl against editor splits
+" natively, so these need no <Action>.
+nnoremap <C-h> <C-w>h
+nnoremap <C-l> <C-w>l
+nnoremap <C-j> <C-w>j
+nnoremap <C-k> <C-w>k
+
+" Better copy/paste
+vnoremap <leader>y "+y
+
+" <leader>e — floating line diagnostics -> Show Error Description (Ctrl+F1)
+map <leader>e <Action>(ShowErrorDescription)
+
+" NOTE: <Esc><Esc> to leave terminal mode has no equivalent. IdeaVim does not
+"       run inside the Terminal tool window at all — Esc there is just Esc.
+"       Use <leader>tt below to toggle the terminal instead.
+
+" ============================================================================
+" Telescope -> Search Everywhere family  (lua/plugins/telescope.lua)
+" ============================================================================
+
+map <leader>sf <Action>(GotoFile)
+map <leader>ss <Action>(GotoAction)
+map <leader>sg <Action>(FindInPath)
+map <leader>sd <Action>(ActivateProblemsViewToolWindow)
+map <leader>s. <Action>(RecentFiles)
+map <leader><leader> <Action>(Switcher)
+
+" <leader>/ — fuzzy find in current buffer -> in-file Find
+map <leader>/ <Action>(Find)
+
+" <leader>sw — grep the word under the cursor. Find in Path pre-fills from the
+" selection, so select the word first, then open it.
+map <leader>sw viw<Action>(FindInPath)
+
+" <leader>s/ — grep in open files. Same dialog; set its scope dropdown to
+" "Open Files" once and it sticks.
+map <leader>s/ <Action>(FindInPath)
+
+" <leader>sr — telescope resume -> the Find tool window still holds the last
+" project-wide search results.
+map <leader>sr <Action>(ActivateFindToolWindow)
+
+" <leader>sn — edit this config instead of the nvim one
+nnoremap <leader>sn :e ~/.ideavimrc<CR>
+
+" NOTE: <leader>sh (help_tags) and <leader>sk (keymaps) have no real analog.
+"       There is no :help to grep, and the keymap list is a settings page
+"       rather than a picker. Which-Key covers the "what was that binding"
+"       job better than a searchable list would. Uncomment if you want the
+"       settings page on a key:
+" map <leader>sk <Action>(ShowSettings)
+
+" ============================================================================
+" LSP  (lua/plugins/lsp.lua — same lhs as the LspAttach maps)
+" ============================================================================
+
+map grn <Action>(RenameElement)
+map gra <Action>(ShowIntentionActions)
+vmap gra <Action>(ShowIntentionActions)
+
+" grr — telescope lsp_references -> the Show Usages popup (list, like telescope)
+map grr <Action>(ShowUsages)
+
+map gri <Action>(GotoImplementation)
+
+" grd — GotoDeclarationOnly, not GotoDeclaration: the latter is
+" "Declaration OR Usages" and jumps to usages when you are already on the
+" declaration, which is not what lsp_definitions does.
+map grd <Action>(GotoDeclarationOnly)
+
+" grD — closest thing to a declaration distinct from the definition
+map grD <Action>(GotoSuperMethod)
+
+map grt <Action>(GotoTypeDeclaration)
+
+" Document / workspace symbols
+map gO <Action>(FileStructurePopup)
+map gW <Action>(GotoSymbol)
+
+" JetBrains-style Find Usages — the tool window, not the popup
+map <leader>u <Action>(FindUsages)
+
+" Hover docs (nvim 0.11 binds K to vim.lsp.buf.hover by default)
+map K <Action>(QuickJavaDoc)
+
+" Diagnostics navigation
+map ]d <Action>(GotoNextError)
+map [d <Action>(GotoPreviousError)
+
+" <leader>th — toggle inlay hints. Global rather than per-buffer, and it
+" toggles every hint provider at once, not just the type hints.
+map <leader>th <Action>(ToggleInlayHintsGloballyAction)
+
+" ============================================================================
+" conform.nvim -> Reformat Code  (lua/plugins/conform.lua)
+" ============================================================================
+
+" ReformatCode is selection-aware, so one binding covers both nvim maps.
+" OptimizeImports is chained on to match ruff_fix's import sorting.
+map <leader>f <Action>(ReformatCode)<Action>(OptimizeImports)
+" If chaining two actions on one key misbehaves, split it:
+"   map <leader>f  <Action>(ReformatCode)
+"   map <leader>fi <Action>(OptimizeImports)
+vmap <leader>f <Action>(ReformatCode)
+
+" NOTE: format_on_save lives in Settings > Tools > Actions on Save. See NOTES.md.
+
+" ============================================================================
+" gitsigns -> VCS change markers  (lua/plugins/gitsigns.lua)
+" ============================================================================
+
+map ]c <Action>(VcsShowNextChangeMarker)
+map [c <Action>(VcsShowPrevChangeMarker)
+
+" NOTE: your nvim config binds [c to treesitter-context's go_to_context, not
+"       to a git hunk. JetBrains has no "jump to the sticky line above me"
+"       action, so [c goes to the git marker here — the same trade you already
+"       made in lua/config/vscode.lua.
+
+" ============================================================================
+" Toggles
+" ============================================================================
+
+" <leader>tc — treesitter-context -> sticky lines (2024.1+)
+map <leader>tc <Action>(EditorGutterToggleGlobalStickyLines)
+
+" <leader>tl — lsp-lens -> Code Vision
+map <leader>tl <Action>(CodeVisionToggleAction)
+
+" ============================================================================
+" harpoon -> Harpooner  (lua/plugins/harpoon.lua)
+" Requires the "Harpooner" marketplace plugin (erotourtes).
+" ============================================================================
+
+map <leader>ha <Action>(HarpoonerAddFile)
+" HarpoonerOpenMenu, not HarpoonerToggleMenu: the toggle variant is a newer
+" addition (a separate ToggleMenuAction class) and is not registered in older
+" plugin builds, where the mapping silently does nothing. OpenMenu has always
+" been there. Check what your build actually registers with :actionlist Harpooner
+map <leader>hh <Action>(HarpoonerOpenMenu)
+
+" Harpooner's slots are 0-indexed — OpenFile0 is your h1.
+map <leader>h1 <Action>(HarpoonerOpenFile0)
+map <leader>h2 <Action>(HarpoonerOpenFile1)
+map <leader>h3 <Action>(HarpoonerOpenFile2)
+map <leader>h4 <Action>(HarpoonerOpenFile3)
+
+map <leader>hj <Action>(HarpoonerOpenNextFile)
+map <leader>hk <Action>(HarpoonerOpenPreviousFile)
+
+map <leader>hc <Action>(HarpoonerClearMenu)
+
+" ============================================================================
+" Additions — no nvim counterpart, but they are what keeps your hand off
+" the mouse in a JetBrains IDE. Delete freely.
+" ============================================================================
+
+" Tool windows
+map <leader>tt <Action>(ActivateTerminalToolWindow)
+map <leader>tp <Action>(ActivateProjectToolWindow)
+map <leader>td <Action>(ActivateTODOToolWindow)
+map <leader>tg <Action>(ActivateVersionControlToolWindow)
+
+" Get every tool window out of the way and back
+map <leader>z <Action>(HideAllWindows)
+
+" Splits (IdeaVim's :vsplit/:split also work)
+map <leader>wv <Action>(SplitVertically)
+map <leader>ws <Action>(SplitHorizontally)
+map <leader>wc <Action>(Unsplit)
+
+" Member navigation — a poor man's ]] / [[
+map ]m <Action>(MethodDown)
+map [m <Action>(MethodUp)
+
+" Run / debug, since these are the reason to be in a JetBrains IDE at all
+map <leader>rr <Action>(Run)
+map <leader>rd <Action>(Debug)
+map <leader>rc <Action>(RunClass)
+map <leader>rb <Action>(ToggleLineBreakpoint)
+
+" ============================================================================
+" Product-specific
+"
+" One file serves every JetBrains IDE, but not every action exists in every
+" product. A mapping to a missing action ID fails silently — the key just does
+" nothing — so product-specific bindings go in here rather than above.
+"
+" `&ide` holds the product name and edition ("PyCharm", "WebStorm",
+" "IntelliJ IDEA Ultimate Edition"). Check yours with :echo &ide
+" `=~?` is case-insensitive, `=~#` case-sensitive.
+" ============================================================================
+
+if &ide =~? 'webstorm' || &ide =~? 'intellij'
+  " Prettier is a bundled plugin here, with its own reformat action. This runs
+  " Prettier regardless of the "Run on 'Reformat Code' action" setting.
+  map <leader>fp <Action>(ReformatWithPrettierAction)
+endif
+
+if &ide =~? 'pycharm' || &ide =~? 'intellij'
+  " Python console — the closest thing to :terminal with a REPL in it
+  map <leader>rp <Action>(ActivatePythonConsoleToolWindow)
+endif
+
+" ============================================================================
+" Which-Key labels (mirrors the desc= fields in your Lua config)
+" ============================================================================
+
+let g:WhichKey_ShowVimActions = "true"
+let g:WhichKey_ShowTypedSequence = "true"
+let g:WhichKey_SortOrder = "by_key_prefix_first"
+" notimeout above kills timeoutlen, so restore the 300ms feel here
+let g:WhichKey_DefaultDelay = 300
+
+let g:WhichKeyDesc_search        = "<leader>s +search"
+let g:WhichKeyDesc_search_files  = "<leader>sf [S]earch [F]iles"
+let g:WhichKeyDesc_search_select = "<leader>ss [S]earch [S]elect (actions)"
+let g:WhichKeyDesc_search_grep   = "<leader>sg [S]earch by [G]rep"
+let g:WhichKeyDesc_search_word   = "<leader>sw [S]earch current [W]ord"
+let g:WhichKeyDesc_search_diag   = "<leader>sd [S]earch [D]iagnostics"
+let g:WhichKeyDesc_search_resume = "<leader>sr [S]earch [R]esume"
+let g:WhichKeyDesc_search_recent = "<leader>s. [S]earch Recent Files"
+let g:WhichKeyDesc_search_open   = "<leader>s/ [S]earch in Open Files"
+let g:WhichKeyDesc_search_config = "<leader>sn [S]earch [N]vim-style config"
+
+let g:WhichKeyDesc_harpoon       = "<leader>h +harpoon"
+let g:WhichKeyDesc_harpoon_add   = "<leader>ha Add file"
+let g:WhichKeyDesc_harpoon_menu  = "<leader>hh Toggle menu"
+let g:WhichKeyDesc_harpoon_next  = "<leader>hj Next file"
+let g:WhichKeyDesc_harpoon_prev  = "<leader>hk Previous file"
+let g:WhichKeyDesc_harpoon_clear = "<leader>hc Clear menu"
+
+let g:WhichKeyDesc_toggle        = "<leader>t +toggle"
+let g:WhichKeyDesc_toggle_hints  = "<leader>th [T]oggle Inlay [H]ints"
+let g:WhichKeyDesc_toggle_lens   = "<leader>tl [T]oggle Code Vision"
+let g:WhichKeyDesc_toggle_ctx    = "<leader>tc [T]oggle Sticky Lines"
+let g:WhichKeyDesc_toggle_term   = "<leader>tt Terminal"
+let g:WhichKeyDesc_toggle_proj   = "<leader>tp Project tree"
+let g:WhichKeyDesc_toggle_todo   = "<leader>td TODO"
+let g:WhichKeyDesc_toggle_git    = "<leader>tg Version Control"
+
+let g:WhichKeyDesc_run           = "<leader>r +run"
+let g:WhichKeyDesc_run_run       = "<leader>rr Run"
+let g:WhichKeyDesc_run_debug     = "<leader>rd Debug"
+let g:WhichKeyDesc_run_class     = "<leader>rc Run file"
+let g:WhichKeyDesc_run_break     = "<leader>rb Toggle breakpoint"
+
+let g:WhichKeyDesc_window        = "<leader>w +window"
+let g:WhichKeyDesc_window_vsplit = "<leader>wv Split right"
+let g:WhichKeyDesc_window_split  = "<leader>ws Split down"
+let g:WhichKeyDesc_window_close  = "<leader>wc Unsplit"
+
+let g:WhichKeyDesc_format        = "<leader>f [F]ormat buffer"
+let g:WhichKeyDesc_usages        = "<leader>u Find [U]sages"
+let g:WhichKeyDesc_diag          = "<leader>e Show line diagnostics"
+let g:WhichKeyDesc_loclist       = "<leader>q Problems"
+let g:WhichKeyDesc_yank          = "<leader>y Copy to clipboard"
+let g:WhichKeyDesc_reveal        = "<leader>pv Reveal in Project view"
+let g:WhichKeyDesc_zen           = "<leader>z Hide all tool windows"
+let g:WhichKeyDesc_buffers       = "<leader><leader> Switch editors"
+let g:WhichKeyDesc_bufferfind    = "<leader>/ Find in file"
